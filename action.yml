@@ -22,7 +22,7 @@ inputs:
     required: false
     default: ""
   created-pr-comment:
-    description: "修正PRを作成した際に、元のPRに投稿するコメント。`{created-pr-number}`は作成した修正PRの番号に置き換える。空文字列を指定するとコメントしない。"
+    description: "修正PRを作成した際に、元のPRに投稿するコメント。作成した修正PRの番号に置き換える`{created-pr-number}`を含める必要がある。空文字列を指定するとコメントしない。"
     required: false
     default: "#{created-pr-number} が作成されたので確認してください。"
   exit-failure:
@@ -40,6 +40,12 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Validate created-pr-comment
+      if: inputs.created-pr-comment != '' && !contains(inputs.created-pr-comment, '{created-pr-number}')
+      shell: bash
+      run: |
+        echo "::error::created-pr-commentには{created-pr-number}を含めてください。"
+        exit 1
     # forkからのPRかどうかを判定し、後続のstepで使う
     # forkからのPRでは、トークンが読み取り専用でSecretsも使えないため、修正PRの操作 (push、作成、更新、クローズ) をしない
     - name: Check fork

@@ -60,10 +60,8 @@ test("replaces every {created-pr-number} with the created PR number", async (t: 
   );
 });
 
-test("posts the comment as is without {created-pr-number}", async (t: TestContext) => {
-  assert.deepEqual(await run(t, "修正PRを確認してください。"), [
-    "修正PRを確認してください。",
-  ]);
+test("replaces {created-pr-number} case-insensitively", async (t: TestContext) => {
+  assert.deepEqual(await run(t, "#{CREATED-PR-NUMBER}"), ["#123"]);
 });
 
 test("does not comment when created-pr-comment is empty", async (t: TestContext) => {

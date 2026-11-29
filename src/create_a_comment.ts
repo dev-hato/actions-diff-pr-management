@@ -15,10 +15,12 @@ export async function script(
     return;
   }
 
-  // {created-pr-number}をすべて置き換える。tsconfigのtargetではreplaceAllを使えないため、splitとjoinを使う
-  const commentBody: string = createdPRComment
-    .split("{created-pr-number}")
-    .join(process.env.CREATED_PR_NUMBER || "");
+  // {created-pr-number}をすべて置き換える
+  // action.ymlの検証で使うcontainsは大文字と小文字を区別しないため、置き換えでも区別しない
+  const commentBody: string = createdPRComment.replace(
+    /\{created-pr-number\}/gi,
+    process.env.CREATED_PR_NUMBER || "",
+  );
 
   // 同じコメントを何度も投稿するとしつこいため、同じ本文のコメントがすでにあれば投稿しない。
   // 投稿者は確認しない。他の人が同じ本文を投稿していても、それで修正PRに気付けるため問題ない。
