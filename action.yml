@@ -21,6 +21,10 @@ inputs:
     description: "PRに付与するラベル。カンマ区切りで指定する。"
     required: false
     default: ""
+  created-pr-comment:
+    description: "修正PRを作成した際に、元のPRに投稿するコメント。`{created-pr-number}`は作成した修正PRの番号に置き換える。空文字列を指定するとコメントしない。"
+    required: false
+    default: "#{created-pr-number} が作成されたので確認してください。"
   exit-failure:
     description: "実行完了時にCIを失敗させるかどうか。"
     required: false
@@ -66,6 +70,7 @@ runs:
         PR_TITLE_PREFIX: ${{inputs.pr-title-prefix}}
         PR_LABELS: ${{inputs.pr-labels}}
         BRANCH_NAME_PREFIX: ${{inputs.branch-name-prefix}}
+        CREATED_PR_COMMENT: ${{inputs.created-pr-comment}}
       run: | # zizmor: ignore[github-env]
         # 値に改行が含まれても別の環境変数として解釈されないよう、ランダムなdelimiterで書き込む
         set_env() {
@@ -79,6 +84,7 @@ runs:
         set_env PR_TITLE_PREFIX "${PR_TITLE_PREFIX}"
         set_env PR_LABELS "${PR_LABELS}"
         set_env BRANCH_NAME_PREFIX "${BRANCH_NAME_PREFIX}"
+        set_env CREATED_PR_COMMENT "${CREATED_PR_COMMENT}"
     # 差分があったときは、コミットを作りpushする
     - name: Push
       env:

@@ -132,6 +132,7 @@ function runSetEnv(
         PR_TITLE_PREFIX: "fix",
         PR_LABELS: "",
         BRANCH_NAME_PREFIX: "fix",
+        CREATED_PR_COMMENT: "#{created-pr-number}",
         ...overrides,
       },
       encoding: "utf8",
@@ -152,7 +153,12 @@ test("PR_DESCRIPTION_PREFIX with a newline does not inject env", (t: TestContext
 });
 
 // 回帰テスト： `KEY=VALUE` 形式で書き込まれていたため、改行以降が別の環境変数として解釈されていた
-for (const field of ["PR_TITLE_PREFIX", "PR_LABELS", "BRANCH_NAME_PREFIX"]) {
+for (const field of [
+  "PR_TITLE_PREFIX",
+  "PR_LABELS",
+  "BRANCH_NAME_PREFIX",
+  "CREATED_PR_COMMENT",
+]) {
   test(`${field} with a newline does not inject env`, (t: TestContext) => {
     const env: Map<string, string> = runSetEnv(t, { [field]: payload });
     assert.equal(env.has(injectedKey), false, `${injectedKey} was injected`);

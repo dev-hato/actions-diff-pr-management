@@ -5,6 +5,7 @@ PRのブランチに対して、フォーマッタを実行した結果をPRに�
 本Actionsを使ったCIが再度実行されると修正PRにforce pushされます。
 
 `pull_request`トリガーで修正PRを作成した場合は、修正PRに気付けるよう、元のPRに修正PRを知らせるコメントを投稿します。
+コメントの文言は`created-pr-comment`で変更できます。
 
 また、本Actionsを使わずにフォーマットを修正した場合や元のPRを閉じた場合、自動的にPRを閉じます。
 
@@ -51,16 +52,17 @@ jobs:
 
 ## 引数
 
-|        引数名         |                      説明                      | 必須 | デフォルト値 |
-| :-------------------: | :--------------------------------------------: | :--: | :----------: |
-|     github-token      |               GitHubのトークン。               |  O   |              |
-|  branch-name-prefix   |               branch名の接頭語。               |      |     fix      |
-|    pr-title-prefix    |             PRのタイトルの接頭語。             |      |     fix      |
-| pr-description-prefix |                 本文の接頭語。                 |      |              |
-|       pr-labels       |  PRに付与するラベル。カンマ区切りで指定する。  |      |              |
-|     exit-failure      |      実行完了時にCIを失敗させるかどうか。      |      |     true     |
-|   working-directory   |             実行対象のディレクトリ             |      |              |
-|       no-verify       | `git commit`, `git push`時のフックを無効化する |      |    false     |
+|        引数名         |                                                                     説明                                                                      | 必須 |                      デフォルト値                       |
+| :-------------------: | :-------------------------------------------------------------------------------------------------------------------------------------------: | :--: | :-----------------------------------------------------: |
+|     github-token      |                                                              GitHubのトークン。                                                               |  O   |                                                         |
+|  branch-name-prefix   |                                                              branch名の接頭語。                                                               |      |                           fix                           |
+|    pr-title-prefix    |                                                            PRのタイトルの接頭語。                                                             |      |                           fix                           |
+| pr-description-prefix |                                                                本文の接頭語。                                                                 |      |                                                         |
+|       pr-labels       |                                                 PRに付与するラベル。カンマ区切りで指定する。                                                  |      |                                                         |
+|  created-pr-comment   | 修正PRを作成した際に、元のPRに投稿するコメント。`{created-pr-number}`は作成した修正PRの番号に置き換える。空文字列を指定するとコメントしない。 |      | #{created-pr-number} が作成されたので確認してください。 |
+|     exit-failure      |                                                     実行完了時にCIを失敗させるかどうか。                                                      |      |                          true                           |
+|   working-directory   |                                                            実行対象のディレクトリ                                                             |      |                                                         |
+|       no-verify       |                                                `git commit`, `git push`時のフックを無効化する                                                 |      |                          false                          |
 
 ## 対応しているトリガー
 
