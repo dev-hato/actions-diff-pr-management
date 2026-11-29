@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { tsImport } from "tsx/esm/api";
+import { setEnv } from "./env.mts";
 
 // src を tsx で読み込む (src は拡張子なしの import を使っているため、node 単体では読み込めない)
 const {
@@ -76,20 +77,6 @@ const cases: {
     mermaidHeadRef: "_1",
   },
 ];
-
-function setEnv(t: TestContext, env: Record<string, string>) {
-  const original: NodeJS.ProcessEnv = { ...process.env };
-  t.after(() => {
-    for (const key of Object.keys(env)) {
-      if (original[key]) {
-        process.env[key] = original[key];
-      } else {
-        delete process.env[key];
-      }
-    }
-  });
-  Object.assign(process.env, env);
-}
 
 for (const { headRef, headCode, headRefCode, mermaidHeadRef } of cases) {
   test(`escapes ${JSON.stringify(headRef)} in the description`, (t: TestContext) => {

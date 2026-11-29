@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { tsImport } from "tsx/esm/api";
+import { setEnv } from "./env.mts";
 
 // src を tsx で読み込む (src は拡張子なしの import を使っているため、node 単体では読み込めない)
 const { script }: typeof import("../src/create_a_comment.ts") = await tsImport(
@@ -13,20 +14,6 @@ type Github = Parameters<typeof script>[0];
 type Context = Parameters<typeof script>[1];
 
 const ctx = { repo: { owner: "owner", repo: "repo" } } as Context;
-
-function setEnv(t: TestContext, env: Record<string, string>) {
-  const original: NodeJS.ProcessEnv = { ...process.env };
-  t.after(() => {
-    for (const key of Object.keys(env)) {
-      if (original[key]) {
-        process.env[key] = original[key];
-      } else {
-        delete process.env[key];
-      }
-    }
-  });
-  Object.assign(process.env, env);
-}
 
 // 既存のコメントを返し、投稿したコメントの本文を記録する偽のgithub
 function mockGithub(existingBodies: string[]): {
