@@ -128,9 +128,10 @@ runs:
           const {script} = require('${{ github.action_path }}/dist/assign_a_user.js')
           await script(github, context)
     # 元のPRに、修正PRを作成したことをコメントで知らせる
+    # 修正PRを作った後にコメントの投稿に失敗しても再実行で投稿できるよう、既存の修正PRがある場合も実行する
     - name: Create a comment
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-      if: steps.diff.outputs.result != '' && steps.get_number_of_pull_requests.outputs.result == 0 && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true'
+      if: steps.diff.outputs.result != '' && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true'
       with:
         github-token: ${{inputs.github-token}}
         script: |

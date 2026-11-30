@@ -297,6 +297,23 @@ test("creates a fix PR on a diff from a PR in the same repository", () => {
   assert.ok(names.includes("Exit"));
 });
 
+// 前回の実行で修正PRを作った後にコメントの投稿に失敗しても、再実行で投稿できるようにする
+test("comments on the original PR even when the fix PR already exists", () => {
+  const names: string[] = runSteps({
+    eventName: "pull_request",
+    action: "synchronize",
+    diff: true,
+    numberOfPullRequests: 1,
+  });
+  assert.deepEqual(writes(names), [
+    "Set env",
+    "Push",
+    "Get a number of PullRequests",
+    "Create a comment",
+    "Update PullRequest",
+  ]);
+});
+
 test("closes the fix PR when a PR in the same repository has no diff", () => {
   const names: string[] = runSteps({
     eventName: "pull_request",
