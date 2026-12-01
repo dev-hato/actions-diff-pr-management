@@ -21,6 +21,10 @@ inputs:
     description: "PRに付与するラベル。カンマ区切りで指定する。"
     required: false
     default: ""
+  created-pr-comment:
+    description: "修正PRを作成した際に、元のPRに投稿するコメント。作成した修正PRの番号に置き換える`{created-pr-number}`を含める必要がある。空文字列を指定するとコメントしない。"
+    required: false
+    default: "#{created-pr-number} が作成されたので確認してください。"
   exit-failure:
     description: "実行完了時にCIを失敗させるかどうか。"
     required: false
@@ -36,6 +40,12 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Validate created-pr-comment
+      if: inputs.created-pr-comment != '' && !contains(inputs.created-pr-comment, '{created-pr-number}')
+      shell: bash
+      run: |
+        echo "::error::created-pr-commentには{created-pr-number}を含めてください。"
+        exit 1
     # forkからのPRかどうかを判定し、後続のstepで使う
     # forkからのPRでは、トークンが読み取り専用でSecretsも使えないため、修正PRの操作 (push、作成、更新、クローズ) をしない
     - name: Check fork
@@ -62,10 +72,11 @@ runs:
       env:
         HEAD_REF: ${{github.event.pull_request.head.ref || github.ref_name}}
         PR_DESCRIPTION_PREFIX_VALUE: ${{inputs.pr-description-prefix}}
-        PR_NUMBER: ${{github.event.pull_request.number}}
+        ORIGINAL_PR_NUMBER: ${{github.event.pull_request.number}}
         PR_TITLE_PREFIX: ${{inputs.pr-title-prefix}}
         PR_LABELS: ${{inputs.pr-labels}}
         BRANCH_NAME_PREFIX: ${{inputs.branch-name-prefix}}
+        CREATED_PR_COMMENT: ${{inputs.created-pr-comment}}
       run: | # zizmor: ignore[github-env]
         # 値に改行が含まれても別の環境変数として解釈されないよう、ランダムなdelimiterで書き込む
         set_env() {
@@ -75,10 +86,11 @@ runs:
 
         set_env HEAD_REF "${HEAD_REF}"
         set_env PR_DESCRIPTION_PREFIX "${PR_DESCRIPTION_PREFIX_VALUE}"
-        set_env PR_NUMBER "${PR_NUMBER}"
+        set_env ORIGINAL_PR_NUMBER "${ORIGINAL_PR_NUMBER}"
         set_env PR_TITLE_PREFIX "${PR_TITLE_PREFIX}"
         set_env PR_LABELS "${PR_LABELS}"
         set_env BRANCH_NAME_PREFIX "${BRANCH_NAME_PREFIX}"
+        set_env CREATED_PR_COMMENT "${CREATED_PR_COMMENT}"
     # 差分があったときは、コミットを作りpushする
     - name: Push
       env:
@@ -99,9 +111,9 @@ runs:
           return await script(github, context)
     # pushしたブランチで修正PRを作る
     - name: Create PullRequest
+      id: create_pull_request
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       if: steps.diff.outputs.result != '' && steps.get_number_of_pull_requests.outputs.result == 0 && ((github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true') || github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch')
-      id: create_pull_request
       with:
         github-token: ${{inputs.github-token}}
         script: |
@@ -112,11 +124,23 @@ runs:
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       if: steps.diff.outputs.result != '' && steps.get_number_of_pull_requests.outputs.result == 0 && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'Copilot'
       env:
-        PR_NUMBER: ${{steps.create_pull_request.outputs.result}}
+        CREATED_PR_NUMBER: ${{steps.create_pull_request.outputs.result}}
       with:
         github-token: ${{inputs.github-token}}
         script: |
           const {script} = require('${{ github.action_path }}/dist/assign_a_user.js')
+          await script(github, context)
+    # 元のPRに、修正PRを作成したことをコメントで知らせる
+    # 修正PRを作った後にコメントの投稿に失敗しても再実行で投稿できるよう、既存の修正PRがある場合も実行する
+    - name: Create a comment
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      if: steps.diff.outputs.result != '' && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true'
+      env:
+        CREATED_PR_NUMBER: ${{steps.create_pull_request.outputs.result}}
+      with:
+        github-token: ${{inputs.github-token}}
+        script: |
+          const {script} = require('${{ github.action_path }}/dist/create_a_comment.js')
           await script(github, context)
     # 修正PRのタイトルやDescription、ラベルを更新する
     - name: Update PullRequest

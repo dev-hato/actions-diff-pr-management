@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { tsImport } from "tsx/esm/api";
+import { setEnv } from "./env.mts";
 
 // src を tsx で読み込む (src は拡張子なしの import を使っているため、node 単体では読み込めない)
 const {
@@ -77,25 +78,11 @@ const cases: {
   },
 ];
 
-function setEnv(t: TestContext, env: Record<string, string>) {
-  const original: NodeJS.ProcessEnv = { ...process.env };
-  t.after(() => {
-    for (const key of Object.keys(env)) {
-      if (original[key]) {
-        process.env[key] = original[key];
-      } else {
-        delete process.env[key];
-      }
-    }
-  });
-  Object.assign(process.env, env);
-}
-
 for (const { headRef, headCode, headRefCode, mermaidHeadRef } of cases) {
   test(`escapes ${JSON.stringify(headRef)} in the description`, (t: TestContext) => {
     setEnv(t, {
       HEAD_REF: headRef,
-      PR_NUMBER: "1",
+      ORIGINAL_PR_NUMBER: "1",
       PR_TITLE_PREFIX: "fix",
       PR_DESCRIPTION_PREFIX: "",
       BRANCH_NAME_PREFIX: "fix",
@@ -132,7 +119,7 @@ for (const { headRef, headCode, headRefCode, mermaidHeadRef } of cases) {
 test("escapes PR_TITLE_PREFIX in the mermaid commit id", (t: TestContext) => {
   setEnv(t, {
     HEAD_REF: "feature",
-    PR_NUMBER: "",
+    ORIGINAL_PR_NUMBER: "",
     PR_TITLE_PREFIX: 'a"b',
     PR_DESCRIPTION_PREFIX: "",
     BRANCH_NAME_PREFIX: "fix",

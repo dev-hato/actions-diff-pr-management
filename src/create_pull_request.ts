@@ -27,5 +27,7 @@ export async function script(
     };
   console.log("call pulls.create:", pullsCreateParams);
   const createPullRes = await github.rest.pulls.create(pullsCreateParams);
+
+  // 後続のstepで作成した修正PRの番号を使えるよう、stepの出力として返す
   return createPullRes.data.number;
 }

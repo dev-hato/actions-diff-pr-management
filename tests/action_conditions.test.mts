@@ -1,10 +1,12 @@
+import type { SpawnSyncReturns } from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 
-// action.yml の各stepの if を、GitHub Actionsの式の一部 (比較、論理演算、プロパティ参照) として評価し、
+// action.yml の各stepの if を、GitHub Actionsの式の一部 (比較、論理演算、プロパティ参照、contains) として評価し、
 // イベントごとにどのstepが実行されるかを確かめる
 
 type Step = {
@@ -12,6 +14,7 @@ type Step = {
   id?: string;
   if?: string;
   env?: Record<string, string>;
+  run?: string;
 };
 type Value = string | number | boolean | null | { [key: string]: Value };
 
@@ -20,13 +23,16 @@ const action = load(
     fileURLToPath(new URL("../action.yml", import.meta.url)),
     "utf8",
   ),
-) as { runs: { steps: Step[] } };
+) as {
+  inputs: Record<string, { default?: string }>;
+  runs: { steps: Step[] };
+};
 const steps: Step[] = action.runs.steps;
 
 function tokenize(expression: string): string[] {
   const tokens: string[] = [];
   const pattern: RegExp =
-    /\s*('(?:[^']|'')*'|==|!=|&&|\|\||!|\(|\)|[A-Za-z0-9_\-.[\]]+)/y;
+    /\s*('(?:[^']|'')*'|==|!=|&&|\|\||!|\(|\)|,|[A-Za-z0-9_\-.[\]]+)/y;
   let match: RegExpExecArray | null;
 
   while (pattern.lastIndex < expression.length) {
@@ -96,6 +102,21 @@ function evaluate(expression: string, context: Value): Value {
     if (token === "true" || token === "false") {
       return token === "true";
     }
+    // 関数呼び出し
+    if (peek() === "(") {
+      next();
+      const args: Value[] = [or()];
+      while (peek() === ",") {
+        next();
+        args.push(or());
+      }
+      assert.equal(next(), ")");
+      assert.equal(token, "contains", `unsupported function: ${token}`);
+      // 文字列のcontainsは、大文字と小文字を区別せずに部分文字列かを判定する
+      return String(args[0] ?? "")
+        .toLowerCase()
+        .includes(String(args[1] ?? "").toLowerCase());
+    }
     let value: Value = context;
     for (const key of token.split(".")) {
       value =
@@ -148,6 +169,7 @@ type Scenario = {
   diff: boolean;
   exitFailure?: string;
   numberOfPullRequests?: number;
+  createdPrComment?: string;
 };
 
 const repository: string = "test-owner/test-repo";
@@ -174,7 +196,13 @@ function runSteps(scenario: Scenario): string[] {
             : null,
       },
     },
-    inputs: { "exit-failure": scenario.exitFailure ?? "true" },
+    inputs: {
+      "exit-failure": scenario.exitFailure ?? "true",
+      "created-pr-comment":
+        scenario.createdPrComment ??
+        action.inputs["created-pr-comment"].default ??
+        "",
+    },
     steps: {
       diff: { outputs: { result: scenario.diff ? "差分あり" : "" } },
       get_number_of_pull_requests: {
@@ -210,6 +238,7 @@ const writeSteps: string[] = [
   "Get a number of PullRequests",
   "Create PullRequest",
   "Assign a user",
+  "Create a comment",
   "Update PullRequest",
   "Close PullRequest",
 ];
@@ -264,8 +293,25 @@ test("creates a fix PR on a diff from a PR in the same repository", () => {
     action: "synchronize",
     diff: true,
   });
-  assert.deepEqual(writes(names), writeSteps.slice(0, 6));
+  assert.deepEqual(writes(names), writeSteps.slice(0, 7));
   assert.ok(names.includes("Exit"));
+});
+
+// 前回の実行で修正PRを作った後にコメントの投稿に失敗しても、再実行で投稿できるようにする
+test("comments on the original PR even when the fix PR already exists", () => {
+  const names: string[] = runSteps({
+    eventName: "pull_request",
+    action: "synchronize",
+    diff: true,
+    numberOfPullRequests: 1,
+  });
+  assert.deepEqual(writes(names), [
+    "Set env",
+    "Push",
+    "Get a number of PullRequests",
+    "Create a comment",
+    "Update PullRequest",
+  ]);
 });
 
 test("closes the fix PR when a PR in the same repository has no diff", () => {
@@ -321,5 +367,60 @@ for (const eventName of [
       exitFailure: "false",
     });
     assert.ok(!names.includes("Exit"));
+  });
+}
+
+const validateStep: string = "Validate created-pr-comment";
+
+for (const createdPrComment of [
+  undefined,
+  "",
+  "#{created-pr-number}",
+  "#{CREATED-PR-NUMBER}",
+]) {
+  test(`accepts created-pr-comment ${JSON.stringify(createdPrComment)}`, () => {
+    const names: string[] = runSteps({
+      eventName: "pull_request",
+      action: "synchronize",
+      diff: true,
+      createdPrComment,
+    });
+    assert.ok(!names.includes(validateStep), names.join(", "));
+  });
+}
+
+test("fails before writing when created-pr-comment lacks {created-pr-number}", () => {
+  const names: string[] = runSteps({
+    eventName: "pull_request",
+    action: "synchronize",
+    diff: true,
+    createdPrComment: "修正PRを確認してください。",
+  });
+  assert.equal(names[0], validateStep);
+  const step: Step | undefined = steps.find(
+    (s: Step) => s.name === validateStep,
+  );
+  const result: SpawnSyncReturns<string> = spawnSync(
+    "bash",
+    ["-e", "-c", step?.run ?? ""],
+    { encoding: "utf8" },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /^::error::.*\{created-pr-number\}/m);
+});
+
+// 同じジョブで本Actionsを複数回呼んでも、前の呼び出しで作成した修正PRの番号を使わないよう、
+// 修正PRの番号は環境変数ではなく、今回の呼び出しのCreate PullRequestの出力から受け取る
+for (const name of ["Assign a user", "Create a comment"]) {
+  test(`${name} uses the PR number created in this call`, () => {
+    const createStep: Step | undefined = steps.find(
+      (s: Step) => s.name === "Create PullRequest",
+    );
+    assert.equal(createStep?.id, "create_pull_request");
+    const step: Step | undefined = steps.find((s: Step) => s.name === name);
+    assert.equal(
+      step?.env?.CREATED_PR_NUMBER,
+      "${{steps.create_pull_request.outputs.result}}",
+    );
   });
 }
