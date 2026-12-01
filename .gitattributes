@@ -1,1 +1,5 @@
 dist/** linguist-generated=true
+# rulesyncが.rulesync/から生成するファイルは、PRの差分で折りたたむ
+CLAUDE.md linguist-generated=true
+AGENTS.md linguist-generated=true
+.github/copilot-instructions.md linguist-generated=true
