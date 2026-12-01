@@ -408,3 +408,19 @@ test("fails before writing when created-pr-comment lacks {created-pr-number}", (
   assert.notEqual(result.status, 0);
   assert.match(result.stdout, /^::error::.*\{created-pr-number\}/m);
 });
+
+// 同じジョブで本Actionsを複数回呼んでも、前の呼び出しで作成した修正PRの番号を使わないよう、
+// 修正PRの番号は環境変数ではなく、今回の呼び出しのCreate PullRequestの出力から受け取る
+for (const name of ["Assign a user", "Create a comment"]) {
+  test(`${name} uses the PR number created in this call`, () => {
+    const createStep: Step | undefined = steps.find(
+      (s: Step) => s.name === "Create PullRequest",
+    );
+    assert.equal(createStep?.id, "create_pull_request");
+    const step: Step | undefined = steps.find((s: Step) => s.name === name);
+    assert.equal(
+      step?.env?.CREATED_PR_NUMBER,
+      "${{steps.create_pull_request.outputs.result}}",
+    );
+  });
+}

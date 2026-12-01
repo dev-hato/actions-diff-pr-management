@@ -111,17 +111,20 @@ runs:
           return await script(github, context)
     # pushしたブランチで修正PRを作る
     - name: Create PullRequest
+      id: create_pull_request
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       if: steps.diff.outputs.result != '' && steps.get_number_of_pull_requests.outputs.result == 0 && ((github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true') || github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch')
       with:
         github-token: ${{inputs.github-token}}
         script: |
           const {script} = require('${{ github.action_path }}/dist/create_pull_request.js')
-          await script(github, context, core)
+          return await script(github, context)
     # 元のPRを出したユーザーを修正PRにアサインする
     - name: Assign a user
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       if: steps.diff.outputs.result != '' && steps.get_number_of_pull_requests.outputs.result == 0 && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'Copilot'
+      env:
+        CREATED_PR_NUMBER: ${{steps.create_pull_request.outputs.result}}
       with:
         github-token: ${{inputs.github-token}}
         script: |
@@ -132,6 +135,8 @@ runs:
     - name: Create a comment
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       if: steps.diff.outputs.result != '' && github.event_name == 'pull_request' && github.event.action != 'closed' && steps.fork.outputs.is-fork-pr != 'true'
+      env:
+        CREATED_PR_NUMBER: ${{steps.create_pull_request.outputs.result}}
       with:
         github-token: ${{inputs.github-token}}
         script: |

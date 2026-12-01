@@ -40,7 +40,7 @@ async function script(github, ctx) {
     await github.rest.issues.createComment(issuesCreateCommentParams);
 }
 // 修正PRの番号を返す。修正PRがない場合は空文字列を返す。
-// 修正PRを作った後にコメントの投稿に失敗した場合、再実行では修正PRを作らずCREATED_PR_NUMBERが設定されない。
+// 修正PRを作った後にコメントの投稿に失敗した場合、再実行では修正PRを作らずCREATED_PR_NUMBERが空になる。
 // その場合でもコメントできるよう、既存の修正PRの番号を使う。
 async function getCreatedPRNumber(github, ctx) {
     if (process.env.CREATED_PR_NUMBER) {

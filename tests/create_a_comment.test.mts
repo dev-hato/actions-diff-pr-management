@@ -106,3 +106,10 @@ test("does not comment again with the existing fix PR number", async (t: TestCon
 test("does not comment when there is no fix PR", async (t: TestContext) => {
   assert.deepEqual(await run(t, "#{created-pr-number}", [], null, []), []);
 });
+
+// Create PullRequestが実行されなかった場合、その出力は空文字列になる
+test("comments with the existing fix PR number when the created PR number is empty", async (t: TestContext) => {
+  assert.deepEqual(await run(t, "#{created-pr-number}", [], "", [456]), [
+    "#456",
+  ]);
+});
