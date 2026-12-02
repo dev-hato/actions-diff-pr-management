@@ -42,7 +42,7 @@ workflows:
     '.github/workflows/update-gitleaks.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
-        - 'dev-hato/actions-update-gitleaks@d33ae3f5380b57036a94ecb1a40344d7cb3f20d6'
+        - 'dev-hato/actions-update-gitleaks@b60b6389da2fcc6ee592475c592fd62758c9ecfd'
 dependencies:
     'actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05':
         ref: 'v2.0.1'
@@ -82,13 +82,6 @@ dependencies:
         uses:
             - 'actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05'
             - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
-    'dev-hato/actions-diff-pr-management@474e401b8a7df75f1c804a60aa987140c1e0548c':
-        ref: 'v2.5.0'
-        commit: 'sha1-474e401b8a7df75f1c804a60aa987140c1e0548c'
-        owner_id: 68012105
-        repo_id: 350720117
-        uses:
-            - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
     'dev-hato/actions-diff-pr-management@b957ca856b3a29dd65b6cd3c932be45ad297f442':
         ref: 'v2.6.0'
         commit: 'sha1-b957ca856b3a29dd65b6cd3c932be45ad297f442'
@@ -103,13 +96,13 @@ dependencies:
         repo_id: 515961063
         uses:
             - 'dev-hato/actions-diff-pr-management@b957ca856b3a29dd65b6cd3c932be45ad297f442'
-    'dev-hato/actions-update-gitleaks@d33ae3f5380b57036a94ecb1a40344d7cb3f20d6':
-        ref: 'v0.0.117'
-        commit: 'sha1-d33ae3f5380b57036a94ecb1a40344d7cb3f20d6'
+    'dev-hato/actions-update-gitleaks@b60b6389da2fcc6ee592475c592fd62758c9ecfd':
+        ref: 'v0.0.118'
+        commit: 'sha1-b60b6389da2fcc6ee592475c592fd62758c9ecfd'
         owner_id: 68012105
         repo_id: 512097687
         uses:
-            - 'dev-hato/actions-diff-pr-management@474e401b8a7df75f1c804a60aa987140c1e0548c'
+            - 'dev-hato/actions-diff-pr-management@b957ca856b3a29dd65b6cd3c932be45ad297f442'
     'dev-hato/github-actions-cache-cleaner@88d68a261462dd5f6f6632adec3fa5cf5466c865':
         ref: 'v0.0.97'
         commit: 'sha1-88d68a261462dd5f6f6632adec3fa5cf5466c865'
