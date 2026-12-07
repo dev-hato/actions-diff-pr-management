@@ -13,7 +13,7 @@
     "js-yaml": "5.5.0",
     "node-fetch": "2.6.12",
     "prettier": "3.10.1",
-    "rulesync": "43.17.0",
+    "rulesync": "43.18.0",
     "textlint": "16.1.4",
     "textlint-filter-rule-comments": "1.3.0",
     "textlint-rule-abbr-within-parentheses": "1.0.2",
