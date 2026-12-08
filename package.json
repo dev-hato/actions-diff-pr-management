@@ -9,6 +9,7 @@
     "@octokit/plugin-rest-endpoint-methods": "16.1.1",
     "@proofdict/textlint-rule-proofdict": "3.1.2",
     "@textlint-ja/textlint-rule-no-insert-dropping-sa": "2.0.2",
+    "@textlint-rule/textlint-rule-pattern": "2.0.3",
     "@types/js-yaml": "4.0.9",
     "js-yaml": "5.5.0",
     "node-fetch": "2.6.12",
