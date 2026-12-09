@@ -17,7 +17,9 @@
     },
     "abbr-within-parentheses": true,
     "footnote-order": true,
+    "ja-hiragana-fukushi": true,
     "ja-hiraku": {
+      "fukushi": false,
       "hojodoushi": {
         "致し": true
       }
