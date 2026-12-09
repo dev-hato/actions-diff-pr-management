@@ -4,27 +4,21 @@
   },
   "rules": {
     "@textlint-ja/no-insert-dropping-sa": true,
-    "@textlint-rule/pattern": {
-      "patterns": [
-        {
-          "message": "アルファベットは「半角」で表記します。",
-          "pattern": "/[ａ-ｚ]+/"
-        }
-      ]
-    },
     "@proofdict/proofdict": {
       "dictURL": "https://azu.github.io/proof-dictionary/"
     },
     "abbr-within-parentheses": true,
     "footnote-order": true,
     "ja-hiragana-fukushi": true,
+    "ja-hiragana-hojodoushi": true,
+    "ja-hiragana-keishikimeishi": true,
     "ja-hiraku": {
       "fukushi": false,
-      "hojodoushi": {
-        "致し": true
-      }
+      "hojodoushi": false,
+      "keishikimeishi": false
     },
     "no-dead-link": true,
+    "no-mixed-zenkaku-and-hankaku-alphabet": true,
     "prefer-tari-tari": true,
     "preset-ja-spacing": true,
     "preset-ja-technical-writing": true,
