@@ -1,6 +1,6 @@
 module github.com/dev-hato/actions-diff-pr-management
 
-go 1.27.4
+go 1.27.5
 
 tool github.com/suzuki-shunsuke/ghalint/cmd/ghalint
 
