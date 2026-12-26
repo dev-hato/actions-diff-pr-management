@@ -14,10 +14,10 @@ README、コメント、PR、コミットメッセージは日本語で書きま
 
 ## 変更に応じた確認
 
-- `action.yml`は`src/*.sh`と、`npx tsc`で作る`dist/*.js`を使う。TypeScriptの変更には配布物を含める。手順は`README.md`の開発欄を参照する。
-- `npm test`で検証する。個別の実行例は`node --test --test-name-pattern="push" tests/push.test.mts`。拡張子なしのimportを解決するため、テストからは`tsx/esm/api`の`tsImport`で読み込む。
+- ビルドとテストは`README.md`の開発欄を参照する。`action.yml`は`src/*.sh`と`dist/*.js`を直接使う。
+- 個別テストの実行例は`node --test --test-name-pattern="push" tests/push.test.mts`。拡張子なしのimportを解決するため、テストからは`tsx/esm/api`の`tsImport`で読み込む。
 - pushのテストは`tests/mock_git.sh`と`tests/mock_git.mts`を使う。`MOCK_*`で応答を設定し、`MOCK_GIT_LOG`のJSON Linesで引数を確認する。
-- READMEの編集元は`README.template.md`。`envsubst`が環境変数を展開するため、意図しない置換に注意する。再生成には`yq`と、`get_inputs_markdown.ts`で生成した表を環境変数`INPUTS`に渡す処理が必要になる。`.github/workflows/format.yml`に従い、`npx textlint README.md README.template.md`で確認する。
+- `README.template.md`では`envsubst`による意図しない置換に注意する。再生成時は`.github/workflows/format.yml`に従い、`yq`を用意して`get_inputs_markdown.ts`の出力を`INPUTS`に渡す。`npx textlint README.md README.template.md`で確認する。
 
 ## PRとブランチを保護する
 

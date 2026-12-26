@@ -2,8 +2,7 @@
 
 PRのブランチに対して、フォーマッタを実行した結果をPRにするGitHub Actionsです。
 
-フォーマッタやコード生成ツールが残した差分を、修正PRにまとめます。
-たとえば[元のPR #96](https://github.com/dev-hato/actions-diff-pr-management/pull/96)に対する[修正PR #98](https://github.com/dev-hato/actions-diff-pr-management/pull/98)のように、修正だけを確認してマージできます。
+[元のPR #96](https://github.com/dev-hato/actions-diff-pr-management/pull/96)に対する[修正PR #98](https://github.com/dev-hato/actions-diff-pr-management/pull/98)のように、整形やコード生成による差分だけを確認してマージできます。
 
 ## 使い方
 
@@ -48,7 +47,7 @@ PRのコードを実行するジョブに`pull_request_target`を使わないで
 
 ## 差分が見つかったとき
 
-- 同じリポジトリのPRでは、修正ブランチを作成し、元のPRの作業ブランチ宛てに修正PRを出す。既定では差分が残っていることを示すため、処理の最後にジョブを失敗させる。
+- 同じリポジトリのPRでは、元のPRの作業ブランチ宛てに修正PRを出し、既定では処理の最後にジョブを失敗させる。
 - 例の設定で元のブランチが`feature/api`なら、修正ブランチは`fix-format-feature/api`になる。再実行時はこのブランチを強制更新する。複数のジョブで使う場合は`branch-name-prefix`を分ける。
 - `git add -A`で差分を集めるため、新規ファイルも対象になる。`working-directory`は実行場所を指定する引数で、対象ファイルをその配下に限定しない。
 - フォークからのPRでは差分をログに出し、`exit-failure`にかかわらずジョブを失敗させる。修正PRの作成、更新、クローズは行わない。
@@ -75,7 +74,6 @@ PRのコードを実行するジョブに`pull_request_target`を使わないで
 ### 元のPRへの通知
 
 たとえば`created-pr-comment: "整形結果は #{created-pr-number} です。"`と指定すると、修正PRが98番なら`整形結果は #98 です。`と投稿します。
-通知が不要な場合は`created-pr-comment: ""`を指定します。
 
 通知だけが失敗した場合は、差分が残っている間に再実行すると既存の修正PRの番号で投稿を再試行します。
 投稿者を問わず同じ本文のコメントがあれば再投稿しません。
