@@ -2,53 +2,61 @@
 
 PRのブランチに対して、フォーマッタを実行した結果をPRにするGitHub Actionsです。
 
-本Actionsを使ったCIが再度実行されると修正PRにforce pushされます。
-
-`pull_request`トリガーで修正PRを作成した場合は、修正PRに気付けるよう、元のPRに修正PRを知らせるコメントを投稿します。
-コメントの文言は`created-pr-comment`で変更できます。
-
-また、本Actionsを使わずにフォーマットを修正した場合や元のPRを閉じた場合、自動的にPRを閉じます。
+フォーマッタやコード生成ツールが残した差分を、修正PRにまとめます。
+たとえば[元のPR #96](https://github.com/dev-hato/actions-diff-pr-management/pull/96)に対する[修正PR #98](https://github.com/dev-hato/actions-diff-pr-management/pull/98)のように、修正だけを確認してマージできます。
 
 ## 使い方
+
+次の例では、プロジェクトの`npm run format`が成功したときだけ差分を処理します。
+元のPRを閉じたときは、修正PRを閉じるためにこのアクションだけを実行します。
 
 <!-- jscpd:ignore-start -->
 
 ```yaml
 on:
   pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - closed # 元のPRを閉じた際に本Actionsが出したPRを自動的に閉じるために必要 (このtypeの場合は本Actionsのstepのみ実行する)
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
-  diff-pr-management:
+  format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-        if: github.event_name != 'pull_request' || github.event.action != 'closed'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event.action != 'closed'
         with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - if: github.event_name != 'pull_request' || github.event.action != 'closed'
-        run: hoge fmt # FIXME フォーマッタを走らせる
-      - uses: dev-hato/actions-diff-pr-management@v1
-        if: success() || failure()
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - if: github.event.action != 'closed'
+        run: |
+          npm ci --ignore-scripts
+          npm run format
+      - uses: dev-hato/actions-diff-pr-management@b957ca856b3a29dd65b6cd3c932be45ad297f442 # v2.6.0
         with:
-          github-token: ${{secrets.GITHUB_TOKEN}}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          branch-name-prefix: fix-format
 ```
 
 <!-- jscpd:ignore-end -->
 
-## 例
+`GITHUB_TOKEN`でPRを作成するには、リポジトリのActions設定でPRの作成を許可します。
+PRのコードを実行するジョブに`pull_request_target`を使わないでください。
+フォークのコードに書き込み権限を渡すおそれがあります。
 
-- 元のPR: <https://github.com/dev-hato/actions-diff-pr-management/pull/96>
-- 本Actionsによって作成されたPR: <https://github.com/dev-hato/actions-diff-pr-management/pull/98>
+## 差分が見つかったとき
+
+- 同じリポジトリのPRでは、修正ブランチを作成し、元のPRの作業ブランチ宛てに修正PRを出す。既定では差分が残っていることを示すため、処理の最後にジョブを失敗させる。
+- 例の設定で元のブランチが`feature/api`なら、修正ブランチは`fix-format-feature/api`になる。再実行時はこのブランチを強制更新する。複数のジョブで使う場合は`branch-name-prefix`を分ける。
+- `git add -A`で差分を集めるため、新規ファイルも対象になる。`working-directory`は実行場所を指定する引数で、対象ファイルをその配下に限定しない。
+- フォークからのPRでは差分をログに出し、`exit-failure`にかかわらずジョブを失敗させる。修正PRの作成、更新、クローズは行わない。
+
+修正を取り込んで差分がなくなるか、元のPRが閉じられると、開いている修正PRを閉じてそのブランチを削除します。
+
+`push`、`schedule`、`workflow_dispatch`、`repository_dispatch`では、実行対象のブランチ宛てに修正PRを出します。
+`merge_group`では修正PRを操作せず、既定では差分があれば失敗します。
 
 ## 引数
 
@@ -64,44 +72,32 @@ jobs:
 |   working-directory   |                                                                    実行対象のディレクトリ                                                                     |      |                                                         |
 |       no-verify       |                                                        `git commit`, `git push`時のフックを無効化する                                                         |      |                          false                          |
 
-## 対応しているトリガー
+### 元のPRへの通知
 
-- pull_request
-- push
-- schedule
-- workflow_dispatch
-- repository_dispatch
+たとえば`created-pr-comment: "整形結果は #{created-pr-number} です。"`と指定すると、修正PRが98番なら`整形結果は #98 です。`と投稿します。
+通知が不要な場合は`created-pr-comment: ""`を指定します。
 
-### フォークからのPR
-
-`pull_request`トリガーでは、フォークからのPRの場合はトークンが読み取り専用になり、修正PRを作れません。
-そのため、フォークからのPRでは修正PRの作成、更新、クローズはせず、差分がある場合は`exit-failure`にかかわらずCIを失敗させます。
-
-### `pull_request_target`を使わないでください
-
-本Actionsの前のstepでは、PRのコードを使ってフォーマッタを実行します。
-`pull_request`トリガーでは、フォークからのPRの場合はトークンが読み取り専用になります。
-一方、`pull_request_target`トリガーでは、トークンに書き込み権限があります。
-そのため、PRのコードをcheckoutしてフォーマッタを実行すると、PRに含まれる悪意あるコードが書き込み権限のあるトークンを使えてしまいます。
+通知だけが失敗した場合は、差分が残っている間に再実行すると既存の修正PRの番号で投稿を再試行します。
+投稿者を問わず同じ本文のコメントがあれば再投稿しません。
 
 ## 開発
 
+[.node-version](.node-version)のNode.jsで`npm ci --ignore-scripts`を実行します。
+[pre-commit](https://pre-commit.com/)の導入後に`pre-commit install`を実行すると、コミット時にGitleaksが秘密情報を検査します。
+
+| 変更対象               | 更新と検証                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`                 | `npm test`で検証し、`npx tsc`で生成した`dist/`もコミットします。                                                                               |
+| `README.md`            | [テンプレート](README.template.md)と[action.yml](action.yml)を編集します。[format](.github/workflows/format.yml)が説明と引数表を埋め込みます。 |
+| エージェント向けの指示 | [rulesyncの設定元](.rulesync/rules/overview.md)を編集し、`npx --no-install rulesync generate`を実行します。                                    |
+
 ### Actionsのlockfile
 
-Actionsの依存関係は`.github/workflows/actions.lock`で固定しています。
-ワークフローやaction.ymlの`uses:`を変更したら、次のコマンドで更新し、変更したファイルと一緒にコミットします。
-`--no-narrow`を付けると、既存のコミットハッシュによる固定を維持できます。
+`uses:`を変更したら、[update-actions-lock](.github/workflows/update-actions-lock.yml)と同じ版の`github/gh-actions-lock`を使います。
+初回は`gh extension install github/gh-actions-lock --pin <バージョン>`で導入します。
+次のコマンドで既存のSHA固定を維持しながら[actions.lock](.github/workflows/actions.lock)を再生成し、変更と一緒にコミットします。
 
 ```sh
-gh extension install github/gh-actions-lock --pin v0.3.0
-gh actions-lock --no-narrow
+gh actions-lock --relock --no-narrow --no-interactive
 gh actions-lock --verify --no-narrow
 ```
-
-lockfileは自動生成するため、手で編集しないでください。
-PRでは`verify-lockfile`ワークフローで整合性を検証します。
-
-### 設定
-
-<https://pre-commit.com/>の手順に従って`pre-commit`をインストールします。  
-これにより、コミット時にクレデンシャルが含まれていないかの検査が行われるようになります。
