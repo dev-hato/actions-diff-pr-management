@@ -2,6 +2,7 @@ import type { GitHub } from "@actions/github/lib/utils";
 import type { context } from "@actions/github";
 import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest";
 import type { RestEndpointMethodTypes } from "@octokit/plugin-rest-endpoint-methods";
+import { fixBranchName } from "./fix_branch";
 
 export async function getPullRequests(
   github: InstanceType<typeof GitHub>,
@@ -10,12 +11,7 @@ export async function getPullRequests(
 ): Promise<
   PaginatingEndpoints["GET /repos/{owner}/{repo}/pulls"]["response"]["data"]
 > {
-  const HEAD_REF = process.env.HEAD_REF;
-  let head = ctx.repo.owner + ":" + process.env.BRANCH_NAME_PREFIX;
-
-  if (HEAD_REF !== "") {
-    head += "-" + HEAD_REF;
-  }
+  const head = ctx.repo.owner + ":" + fixBranchName();
 
   const pullsListParams: RestEndpointMethodTypes["pulls"]["list"]["parameters"] =
     {

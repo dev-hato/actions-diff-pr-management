@@ -1,6 +1,7 @@
 import type { context } from "@actions/github";
 import type { GitHub } from "@actions/github/lib/utils";
 import type { RestEndpointMethodTypes } from "@octokit/plugin-rest-endpoint-methods";
+import { fixBranchName } from "./fix_branch";
 import { generateTitleDescription } from "./generate_title_description";
 
 export async function script(
@@ -8,13 +9,8 @@ export async function script(
   ctx: typeof context,
 ): Promise<number> {
   const HEAD_REF = process.env.HEAD_REF || "";
-  let head = process.env.BRANCH_NAME_PREFIX;
+  const headWithRepo = ctx.repo.owner + ":" + fixBranchName();
 
-  if (HEAD_REF !== "") {
-    head += "-" + HEAD_REF;
-  }
-
-  const headWithRepo = ctx.repo.owner + ":" + head;
   const { title, body } = generateTitleDescription();
   const pullsCreateParams: RestEndpointMethodTypes["pulls"]["create"]["parameters"] =
     {

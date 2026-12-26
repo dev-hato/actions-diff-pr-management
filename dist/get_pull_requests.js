@@ -1,12 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPullRequests = getPullRequests;
+const fix_branch_1 = require("./fix_branch");
 async function getPullRequests(github, ctx, base) {
-    const HEAD_REF = process.env.HEAD_REF;
-    let head = ctx.repo.owner + ":" + process.env.BRANCH_NAME_PREFIX;
-    if (HEAD_REF !== "") {
-        head += "-" + HEAD_REF;
-    }
+    const head = ctx.repo.owner + ":" + (0, fix_branch_1.fixBranchName)();
     const pullsListParams = {
         owner: ctx.repo.owner,
         repo: ctx.repo.repo,

@@ -1,14 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.script = script;
+const fix_branch_1 = require("./fix_branch");
 const generate_title_description_1 = require("./generate_title_description");
 async function script(github, ctx) {
     const HEAD_REF = process.env.HEAD_REF || "";
-    let head = process.env.BRANCH_NAME_PREFIX;
-    if (HEAD_REF !== "") {
-        head += "-" + HEAD_REF;
-    }
-    const headWithRepo = ctx.repo.owner + ":" + head;
+    const headWithRepo = ctx.repo.owner + ":" + (0, fix_branch_1.fixBranchName)();
     const { title, body } = (0, generate_title_description_1.generateTitleDescription)();
     const pullsCreateParams = {
         owner: ctx.repo.owner,
