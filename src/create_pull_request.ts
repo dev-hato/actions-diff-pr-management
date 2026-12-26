@@ -8,16 +8,13 @@ export async function script(
   github: InstanceType<typeof GitHub>,
   ctx: typeof context,
 ): Promise<number> {
-  const HEAD_REF = process.env.HEAD_REF || "";
-  const headWithRepo = ctx.repo.owner + ":" + fixBranchName();
-
   const { title, body } = generateTitleDescription();
   const pullsCreateParams: RestEndpointMethodTypes["pulls"]["create"]["parameters"] =
     {
       owner: ctx.repo.owner,
       repo: ctx.repo.repo,
-      head: headWithRepo,
-      base: HEAD_REF,
+      head: `${ctx.repo.owner}:${fixBranchName()}`,
+      base: process.env.HEAD_REF || "",
       title,
       body,
     };

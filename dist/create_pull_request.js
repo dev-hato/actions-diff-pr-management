@@ -4,14 +4,12 @@ exports.script = script;
 const fix_branch_1 = require("./fix_branch");
 const generate_title_description_1 = require("./generate_title_description");
 async function script(github, ctx) {
-    const HEAD_REF = process.env.HEAD_REF || "";
-    const headWithRepo = ctx.repo.owner + ":" + (0, fix_branch_1.fixBranchName)();
     const { title, body } = (0, generate_title_description_1.generateTitleDescription)();
     const pullsCreateParams = {
         owner: ctx.repo.owner,
         repo: ctx.repo.repo,
-        head: headWithRepo,
-        base: HEAD_REF,
+        head: `${ctx.repo.owner}:${(0, fix_branch_1.fixBranchName)()}`,
+        base: process.env.HEAD_REF || "",
         title,
         body,
     };

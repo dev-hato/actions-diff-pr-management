@@ -11,13 +11,11 @@ export async function getPullRequests(
 ): Promise<
   PaginatingEndpoints["GET /repos/{owner}/{repo}/pulls"]["response"]["data"]
 > {
-  const head = ctx.repo.owner + ":" + fixBranchName();
-
   const pullsListParams: RestEndpointMethodTypes["pulls"]["list"]["parameters"] =
     {
       owner: ctx.repo.owner,
       repo: ctx.repo.repo,
-      head,
+      head: `${ctx.repo.owner}:${fixBranchName()}`,
       state: "open",
       base,
     };

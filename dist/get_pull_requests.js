@@ -3,11 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPullRequests = getPullRequests;
 const fix_branch_1 = require("./fix_branch");
 async function getPullRequests(github, ctx, base) {
-    const head = ctx.repo.owner + ":" + (0, fix_branch_1.fixBranchName)();
     const pullsListParams = {
         owner: ctx.repo.owner,
         repo: ctx.repo.repo,
-        head,
+        head: `${ctx.repo.owner}:${(0, fix_branch_1.fixBranchName)()}`,
         state: "open",
         base,
     };

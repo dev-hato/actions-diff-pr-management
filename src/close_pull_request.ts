@@ -11,7 +11,6 @@ export async function script(
   const headName = fixBranchName();
 
   for (const pull of await getPullRequests(github, ctx)) {
-    // 修正PRをcloseする (修正PRのstateをclosedに更新する)
     const pullsUpdateParams: RestEndpointMethodTypes["pulls"]["update"]["parameters"] =
       {
         owner: ctx.repo.owner,
@@ -22,7 +21,6 @@ export async function script(
     console.log("call pulls.update:", pullsUpdateParams);
     await github.rest.pulls.update(pullsUpdateParams);
 
-    // 修正PRのブランチを削除する
     const gitDeleteRefParams: RestEndpointMethodTypes["git"]["deleteRef"]["parameters"] =
       {
         owner: ctx.repo.owner,
