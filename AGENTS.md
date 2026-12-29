@@ -2,19 +2,33 @@
 
 README、コメント、PRの文章、コミットメッセージは日本語で書きます。
 
-`CLAUDE.md`、`AGENTS.md`、`.github/copilot-instructions.md`はrulesyncで生成しています。
+`CLAUDE.md`、`AGENTS.md`、`.claude/rules/`はrulesyncで生成しています。
+`.github/`の`copilot-instructions.md`と`instructions/`も同様です。
 直接編集せず、`.rulesync/rules/`を編集してから`npx --no-install rulesync generate`を実行してください。
 
 ## コマンド
 
-- ビルド： `npx tsc`。`src/*.ts`を`dist/*.js`（CommonJS）にコンパイルする。npmのbuildスクリプトはない。
+- ビルド： `npx tsc`。npmのbuildスクリプトはない。
 - テストケース単位の実行： `node --test --test-name-pattern="<正規表現>" tests/push.test.mts`
-- シェルスクリプトは`shfmt`のスタイル（タブでインデント）に従う。
-- 日本語の文章（READMEなど）の校正： `npx textlint README.md README.template.md`
-- READMEの再生成： `bash scripts/format/format/update_readme.sh`
-  - `yq`と`envsubst`が必要。`INPUTS`は`scripts/format/format/get_inputs_markdown.ts`で作る。
 
-## コードの決まりごと
+## IssueとPull Request
+
+- レビューで脆弱性を見つけた場合は、公開のIssueやPRに詳細を書かず、まず報告する。
+- IssueやPRを作成する前に、同様のIssueやPRがすでにないかを確認する。
+  - IssueとPRの両方を、クローズ済みのものも含めて検索する。
+  - Issueは`gh issue list --state all --search "<キーワード>"`で検索する。
+  - PRは`gh pr list --state all --search "<キーワード>"`で検索する。
+  - 同様のものが見つかった場合は、新しく作成せず、そのIssueやPRを報告して対応を相談する。
+- PRのタイトルと本文を、実際の変更と一致させる。レビュー中に実装を変えたら、本文も更新する。
+- 本Actionsでは不要に見える変更を加える場合は、必要な理由を書く。レビュアーが質問しなくても分かるようにする。
+  - 理由はPRの本文、コードのコメント、またはその両方に書く。
+  - 今後コードを読む人の役に立つ理由は、コードのコメントに書く。
+- レビューが付いたPRでは、force pushしない。レビューとコミットの前後関係が崩れ、レビュアーが追えなくなるため。
+  - 修正は新しいコミットとして積み、通常のpushをする。既存のコミットへのsquashやamend、rebaseはしない。
+
+<!-- markdownlint-disable-file MD025 -->
+
+# コードの決まりごと
 
 - `dist/`はコミットし、`action.yml`から直接使う。`src/*.ts`を変更したら`npx tsc`を実行し、更新した`dist/`を`src`と一緒にコミットする。
 - `action.yml`の後続のstepは、`inputs`ではなく**Set env**が`GITHUB_ENV`に書き込んだ環境変数から設定を読む。
@@ -27,7 +41,17 @@ README、コメント、PRの文章、コミットメッセージは日本語で
   - たとえば、`duration = end - start`を計算した後に`start + duration`で`end`を求め直さない。
 - 関係する複数の値には、同じ検証や補正をする。一部の値だけを検証すると、値の間で食い違いが起きる。
 
-## セキュリティ
+# `README.md`
+
+`README.md`は`README.template.md`から生成します。
+生成される部分ではなく、テンプレートと`action.yml`の`description`や`inputs:`を編集してください。
+テンプレートは`envsubst`で処理されるため、`$`をそのまま書かないでください。
+
+- 再生成： `bash scripts/format/format/update_readme.sh`
+  - `yq`と`envsubst`が必要。`INPUTS`は`scripts/format/format/get_inputs_markdown.ts`で作る。
+- 校正： `npx textlint README.md README.template.md`
+
+# セキュリティ
 
 本Actionsは、書き込み権限のあるトークンを使い、他人が作ったPRのブランチ名やタイトルを扱います。
 実装やレビューでは、正しく動くかに加えて、悪意ある入力や操作に耐えられるかを必ず確認してください。
@@ -44,29 +68,8 @@ README、コメント、PRの文章、コミットメッセージは日本語で
 - セキュリティ上の問題を修正する際は、その問題が再現しないことを確かめるテストを必ず記述する。
   - 攻撃に使われる入力を使い、修正後はエスケープされたり拒否されたりして、結果が変わらないことを確かめる。
   - 修正前のコードではテストが失敗することを確認し、問題を実際に検出できるテストにする。
-- レビューで脆弱性を見つけた場合は、公開のIssueやPRに詳細を書かず、まず報告する。
 
-## テスト（`tests/`）
+# テスト（`tests/`）
 
 - `src/*.ts`は拡張子なしのimportを使っているため、テストからは直接importせず、`tsx/esm/api`の`tsImport`で読み込む。
 - `push.test.mts`は、偽の`git`（`tests/mock_git.sh`から`tests/mock_git.mts`を呼ぶ）を`PATH`に置いて、`src/push.sh`を`bash`で実行する。偽の`git`は、呼び出しごとの引数をJSON Lines形式で`MOCK_GIT_LOG`に記録する。終了コードや出力は`MOCK_*`環境変数で制御する。
-
-## `README.md`
-
-`README.md`は`README.template.md`から生成します。
-生成される部分ではなく、テンプレートと`action.yml`の`description`や`inputs:`を編集してください。
-テンプレートは`envsubst`で処理されるため、`$`をそのまま書かないでください。
-
-## IssueとPull Request
-
-- IssueやPRを作成する前に、同様のIssueやPRがすでにないかを確認する。
-  - IssueとPRの両方を、クローズ済みのものも含めて検索する。
-  - Issueは`gh issue list --state all --search "<キーワード>"`で検索する。
-  - PRは`gh pr list --state all --search "<キーワード>"`で検索する。
-  - 同様のものが見つかった場合は、新しく作成せず、そのIssueやPRを報告して対応を相談する。
-- PRのタイトルと本文を、実際の変更と一致させる。レビュー中に実装を変えたら、本文も更新する。
-- 本Actionsでは不要に見える変更を加える場合は、必要な理由を書く。レビュアーが質問しなくても分かるようにする。
-  - 理由はPRの本文、コードのコメント、またはその両方に書く。
-  - 今後コードを読む人の役に立つ理由は、コードのコメントに書く。
-- レビューが付いたPRでは、force pushしない。レビューとコミットの前後関係が崩れ、レビュアーが追えなくなるため。
-  - 修正は新しいコミットとして積み、通常のpushをする。既存のコミットへのsquashやamend、rebaseはしない。
