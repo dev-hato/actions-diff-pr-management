@@ -10,7 +10,7 @@ paths:
 # コードの決まりごと
 
 - `dist/`はコミットし、`action.yml`から直接使う。`src/*.ts`を変更したら`npx tsc`を実行し、更新した`dist/`を`src`と一緒にコミットする。
-- `action.yml`の後続のstepは、`inputs`ではなく**Set env**が`GITHUB_ENV`に書き込んだ環境変数から設定を読む。
+- `action.yml`の**Set env**が`GITHUB_ENV`に書き込んだ値は、後続のstepで`inputs`から読まず、環境変数から読む。
 - TypeScriptやJavaScriptでは、変数を`const`で宣言する。再代入が必要にならない書き方を選ぶ。
   - 条件で値を変える場合は、三項演算子や、値を返す関数を使う。
   - 配列やオブジェクトは、`map`、`filter`、`reduce`、スプレッド構文などで新しく作る。
