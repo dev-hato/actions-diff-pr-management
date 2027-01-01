@@ -77,7 +77,7 @@ ${INPUTS}
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/`                 | `npm test`で検証し、`npx tsc`で生成した`dist/`もコミットします。                                                                               |
 | `README.md`            | [テンプレート](README.template.md)と[action.yml](action.yml)を編集します。[format](.github/workflows/format.yml)が説明と引数表を埋め込みます。 |
-| エージェント向けの指示 | [rulesyncの設定元](.rulesync/rules/overview.md)を編集し、`npx --no-install rulesync generate`を実行します。                                    |
+| エージェント向けの指示 | [rulesyncの設定元](.rulesync/rules/)を編集し、`npx --no-install rulesync generate`を実行します。                                               |
 
 ### Actionsのlockfile
 
