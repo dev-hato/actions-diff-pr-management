@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateTitleDescription = generateTitleDescription;
+const fix_branch_1 = require("./fix_branch");
 // 値をインラインコードとして表示する
 // 値に含まれるバッククォートの連続より長いバッククォートで囲み、値によってインラインコードが閉じられないようにする
 // インラインコードの中ではMarkdownやメンション、Issueへのリンクが無効になる
@@ -20,10 +21,7 @@ function generateTitleDescription() {
     const HEAD_REF = process.env.HEAD_REF || "";
     const ORIGINAL_PR_NUMBER = process.env.ORIGINAL_PR_NUMBER;
     const PR_TITLE_PREFIX = process.env.PR_TITLE_PREFIX || "";
-    let head = process.env.BRANCH_NAME_PREFIX || "";
-    if (HEAD_REF !== "") {
-        head += "-" + HEAD_REF;
-    }
+    const head = (0, fix_branch_1.fixBranchName)();
     const headCode = inlineCode(head);
     const mermaidHeadRef = mermaidText(HEAD_REF);
     const mermaidHead = mermaidText(head);
