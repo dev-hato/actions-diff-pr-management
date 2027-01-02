@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/add-to-task-list.yml':
         - 'actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e'
-        - 'dev-hato/actions-add-to-projects@3f6870416d1ebf4eae418af990a83780bdd45f1f'
+        - 'dev-hato/actions-add-to-projects@4a1c261fe457663c1e1e76d72fa6137857153d11'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
@@ -74,9 +74,9 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'dev-hato/actions-add-to-projects@3f6870416d1ebf4eae418af990a83780bdd45f1f':
-        ref: 'v1.0.15'
-        commit: 'sha1-3f6870416d1ebf4eae418af990a83780bdd45f1f'
+    'dev-hato/actions-add-to-projects@4a1c261fe457663c1e1e76d72fa6137857153d11':
+        ref: 'v1.0.17'
+        commit: 'sha1-4a1c261fe457663c1e1e76d72fa6137857153d11'
         owner_id: 68012105
         repo_id: 526394375
         uses:
